@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Background Removal Tool</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Modern Color Scheme */
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --secondary: #06b6d4;
+      --dark: #1e293b;
+      --light: #f8fafc;
+      --gray: #94a3b8;
+      --success: #10b981;
+      --error: #ef4444;
+      --card-bg: #ffffff;
+      --card-shadow: rgba(0, 0, 0, 0.08);
+    }
+
+    .dark-mode {
+      --dark: #f8fafc;
+      --light: #1e293b;
+      --card-bg: #334155;
+      --card-shadow: rgba(0, 0, 0, 0.2);
+      --gray: #64748b;
+    }
+
+    /* General Styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--light);
+      color: var(--dark);
+      line-height: 1.6;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* Header Styles */
+    header {
+      background: var(--card-bg);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 12px var(--card-shadow);
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+
+    .logo-icon {
+      background: var(--primary);
+      color: white;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    nav a {
+      color: var(--dark);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.3s ease;
+      position: relative;
+    }
+
+    nav a:after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    nav a:hover {
+      color: var(--primary);
+    }
+
+    nav a:hover:after {
+      width: 100%;
+    }
+
+    .theme-toggle {
+      background: none;
+      border: none;
+      color: var(--dark);
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    /* Main Container */
+    .container {
+      background: var(--card-bg);
+      padding: 2.5rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px var(--card-shadow);
+      text-align: center;
+      max-width: 700px;
+      width: 100%;
+      margin: 8rem auto 2rem;
+      animation: fadeIn 0.8s ease-out;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .container.drag-over {
+      background-color: rgba(0, 123, 255, 0.1);
+      border: 2px dashed #007bff;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h2 {
+      font-size: 2.5rem;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: slideIn 0.8s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .app-description {
+      color: var(--gray);
+      margin-bottom: 2rem;
+      font-size: 1.1rem;
+    }
+
+    .upload-section {
+      margin-bottom: 2rem;
+      animation: fadeInUp 0.8s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .upload-area {
+      border: 2px dashed var(--gray);
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      margin-bottom: 1.5rem;
+      transition: all 0.3s ease;
+      background: rgba(99, 102, 241, 0.03);
+    }
+
+    .upload-area:hover, .upload-area.drag-over {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.08);
+      transform: translateY(-5px);
+    }
+
+    .upload-icon {
+      font-size: 3.5rem;
+      color: var(--primary);
+      margin-bottom: 1rem;
+    }
+
+    .upload-label {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      padding: 1rem 2rem;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 1.1rem;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .upload-label:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .drag-drop-text {
+      margin-top: 1rem;
+      font-size: 1rem;
+      color: var(--gray);
+    }
+
+    .preview-section {
+      margin-top: 2rem;
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    .preview-container {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .preview-image {
+      max-width: 100%;
+      max-height: 300px;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .preview-image:hover {
+      transform: scale(1.02);
+    }
+
+    .image-actions {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .download-btn, .process-btn {
+      display: none;
+      padding: 1rem 2rem;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 1.1rem;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .download-btn {
+      background: var(--success);
+      color: white;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    }
+
+    .download-btn:hover {
+      background: #0da271;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+    }
+
+    .process-btn {
+      background: var(--primary);
+      color: white;
+    }
+
+    .process-btn:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+    }
+
+    .loading {
+      display: none;
+      margin-top: 2rem;
+      font-size: 1.2rem;
+      color: var(--primary);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        opacity: 0.6;
+      }
+      50% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0.6;
+      }
+    }
+
+    .error {
+      color: var(--error);
+      margin-top: 1.5rem;
+      font-size: 1rem;
+      padding: 1rem;
+      background: rgba(239, 68, 68, 0.1);
+      border-radius: 10px;
+      display: none;
+    }
+
+    /* Steps indicator */
+    .steps {
+      display: flex;
+      justify-content: space-between;
+      max-width: 400px;
+      margin: 0 auto 2.5rem;
+      position: relative;
+    }
+
+    .steps:before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--gray);
+      z-index: 1;
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .step-number {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: white;
+      border: 2px solid var(--gray);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .step.active .step-number {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    .step-text {
+      font-size: 0.9rem;
+      color: var(--gray);
+      font-weight: 500;
+    }
+
+    .step.active .step-text {
+      color: var(--primary);
+    }
+
+    /* Pricing Section */
+    .pricing {
+      background: var(--card-bg);
+      padding: 4rem 2rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px var(--card-shadow);
+      max-width: 1200px;
+      width: 100%;
+      margin: 4rem auto;
+      text-align: center;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .pricing h2 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .pricing-subtitle {
+      color: var(--gray);
+      margin-bottom: 3rem;
+      font-size: 1.1rem;
+    }
+
+    .pricing-plans {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .plan {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      width: 260px;
+      text-align: center;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 30px var(--card-shadow);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .plan:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 15px 40px var(--card-shadow);
+    }
+
+    .plan-popular {
+      border: 2px solid var(--primary);
+      transform: scale(1.05);
+    }
+
+    .plan-popular:hover {
+      transform: scale(1.05) translateY(-10px);
+    }
+
+    .popular-badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: var(--primary);
+      color: white;
+      padding: 0.5rem 1.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 0 0 0 20px;
+    }
+
+    .plan h3 {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+      color: var(--dark);
+    }
+
+    .plan .price {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--dark);
+      margin-bottom: 1.5rem;
+    }
+
+    .plan .price span {
+      font-size: 1rem;
+      color: var(--gray);
+      font-weight: normal;
+    }
+
+    .plan ul {
+      list-style: none;
+      padding: 0;
+      margin-bottom: 2rem;
+    }
+
+    .plan ul li {
+      margin-bottom: 0.75rem;
+      color: var(--gray);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .plan ul li i {
+      color: var(--success);
+    }
+
+    .plan button {
+      background: var(--primary);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      width: 100%;
+    }
+
+    .plan button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    /* Footer */
+    footer {
+      background: var(--card-bg);
+      padding: 3rem 2rem;
+      text-align: center;
+      margin-top: 4rem;
+      box-shadow: 0 -4px 12px var(--card-shadow);
+      transition: background 0.3s ease;
+    }
+
+    .footer-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .footer-logo {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .footer-links a {
+      color: var(--dark);
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--primary);
+    }
+
+    .social-links {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .social-links a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      transition: all 0.3s ease;
+    }
+
+    .social-links a:hover {
+      background: var(--primary-dark);
+      transform: translateY(-3px);
+    }
+
+    .copyright {
+      color: var(--gray);
+      margin-top: 1rem;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      header {
+        padding: 1rem;
+      }
+      
+      .container {
+        padding: 1.5rem;
+        margin: 6rem auto 2rem;
+      }
+      
+      h2 {
+        font-size: 2rem;
+      }
+      
+      .pricing-plans {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .plan {
+        width: 100%;
+        max-width: 350px;
+      }
+      
+      .plan-popular {
+        transform: scale(1);
+      }
+      
+      .plan-popular:hover {
+        transform: translateY(-10px);
+      }
+      
+      .steps {
+        max-width: 300px;
+      }
+      
+      .step-text {
+        font-size: 0.8rem;
+      }
+    }
+
+    /* Dark mode support */
+    @media (prefers-color-scheme: dark) {
+      body:not(.light-mode) {
+        --dark: #f8fafc;
+        --light: #1e293b;
+        --card-bg: #334155;
+        --card-shadow: rgba(0, 0, 0, 0.2);
+        --gray: #64748b;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <i class="fas fa-cut"></i>
+      </div>
+      <span>BgRemover Pro</span>
+    </div>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#pricing">Pricing</a>
+      <button class="theme-toggle" id="theme-toggle">
+        <i class="fas fa-moon"></i>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Container -->
+  <div class="container" id="home">
+    <h2>Remove Background in Seconds</h2>
+    <p class="app-description">AI-powered background removal for perfect transparent PNGs</p>
+    
+    <div class="steps">
+      <div class="step active">
+        <div class="step-number">1</div>
+        <div class="step-text">Upload Image</div>
+      </div>
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-text">Process</div>
+      </div>
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-text">Download</div>
+      </div>
+    </div>
+    
+    <div class="upload-section">
+      <div class="upload-area" id="upload-area">
+        <div class="upload-icon">
+          <i class="fas fa-cloud-upload-alt"></i>
+        </div>
+        <label for="file-input" class="upload-label">Choose an Image</label>
+        <input type="file" id="file-input" accept="image/*" />
+        <div class="drag-drop-text">or drag and drop your image here</div>
+      </div>
+    </div>
+    
+    <div class="preview-section">
+      <div class="preview-container">
+        <img id="preview" class="preview-image" src="" alt="Preview" />
+      </div>
+      
+      <div class="image-actions">
+        <button id="process-btn" class="process-btn">Remove Background</button>
+        <button id="download-btn" class="download-btn">Download Result</button>
+      </div>
+    </div>
+    
+    <div class="loading" id="loading">
+      <i class="fas fa-spinner fa-spin"></i> Processing your image...
+    </div>
+    
+    <div class="error" id="error"></div>
+  </div>
+
+  <!-- Pricing Section -->
+  <div class="pricing" id="pricing">
+    <h2>Simple, Transparent Pricing</h2>
+    <p class="pricing-subtitle">Choose the plan that works best for your needs</p>
+    
+    <div class="pricing-plans">
+      <div class="plan">
+        <h3>Free Plan</h3>
+        <div class="price">$0 <span>/ month</span></div>
+        <ul>
+          <li><i class="fas fa-check"></i> 5 free background removals</li>
+          <li><i class="fas fa-check"></i> Basic support</li>
+          <li><i class="fas fa-check"></i> Standard quality</li>
+        </ul>
+        <button>Get Started</button>
+      </div>
+      
+      <div class="plan">
+        <h3>Starter Plan</h3>
+        <div class="price">$10 <span>/ month</span></div>
+        <ul>
+          <li><i class="fas fa-check"></i> 50 background removals</li>
+          <li><i class="fas fa-check"></i> Priority support</li>
+          <li><i class="fas fa-check"></i> Standard quality</li>
+        </ul>
+        <button>Get Started</button>
+      </div>
+      
+      <div class="plan plan-popular">
+        <div class="popular-badge">Most Popular</div>
+        <h3>Pro Plan</h3>
+        <div class="price">$20 <span>/ month</span></div>
+        <ul>
+          <li><i class="fas fa-check"></i> 200 background removals</li>
+          <li><i class="fas fa-check"></i> Priority support</li>
+          <li><i class="fas fa-check"></i> HD quality</li>
+          <li><i class="fas fa-check"></i> Batch processing</li>
+        </ul>
+        <button>Get Started</button>
+      </div>
+      
+      <div class="plan">
+        <h3>Business Plan</h3>
+        <div class="price">$30 <span>/ month</span></div>
+        <ul>
+          <li><i class="fas fa-check"></i> Unlimited background removals</li>
+          <li><i class="fas fa-check"></i> 24/7 priority support</li>
+          <li><i class="fas fa-check"></i> HD quality</li>
+          <li><i class="fas fa-check"></i> Team collaboration</li>
+          <li><i class="fas fa-check"></i> API access</li>
+        </ul>
+        <button>Get Started</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-logo">BgRemover Pro</div>
+      
+      <div class="footer-links">
+        <a href="#">Home</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#">About</a>
+        <a href="#">Contact</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+      </div>
+      
+      <div class="social-links">
+        <a href="#"><i class="fab fa-twitter"></i></a>
+        <a href="#"><i class="fab fa-facebook-f"></i></a>
+        <a href="#"><i class="fab fa-instagram"></i></a>
+        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+      </div>
+      
+      <div class="copyright">
+        &copy; 2023 BgRemover Pro. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // DOM Elements
+    const fileInput = document.getElementById('file-input');
+    const uploadArea = document.getElementById('upload-area');
+    const previewImage = document.getElementById('preview');
+    const downloadBtn = document.getElementById('download-btn');
+    const processBtn = document.getElementById('process-btn');
+    const loading = document.getElementById('loading');
+    const error = document.getElementById('error');
+    const themeToggle = document.getElementById('theme-toggle');
+    const steps = document.querySelectorAll('.step');
+
+    // API Key
+    const apiKey = 'tjBNfycSLToEBT6MrmNfJNZz';
+
+    // Theme Toggle
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      const icon = themeToggle.querySelector('i');
+      
+      if (document.body.classList.contains('dark-mode')) {
+        icon.classList.remove('fa-moon');
+        icon.classList.add('fa-sun');
+      } else {
+        icon.classList.remove('fa-sun');
+        icon.classList.add('fa-moon');
+      }
+    });
+
+    // Drag and drop functionality
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('drag-over');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('drag-over');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        handleFile(file);
+      }
+    });
+
+    fileInput.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        handleFile(file);
+      }
+    });
+
+    // Update steps
+    function updateSteps(stepNumber) {
+      steps.forEach((step, index) => {
+        if (index + 1 <= stepNumber) {
+          step.classList.add('active');
+        } else {
+          step.classList.remove('active');
+        }
+      });
+    }
+
+    async function handleFile(file) {
+      try {
+        // Validate file type
+        if (!file.type.match('image.*')) {
+          showError('Please upload an image file (JPEG, PNG, etc.)');
+          return;
+        }
+
+        // Update to step 1
+        updateSteps(1);
+        
+        // Show preview
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          previewImage.src = e.target.result;
+          processBtn.style.display = 'block';
+          downloadBtn.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+        
+      } catch (err) {
+        showError('Error processing file. Please try again.');
+        console.error(err);
+      }
+    }
+
+    // Process image using Remove.bg API
+    processBtn.addEventListener('click', async () => {
+      try {
+        loading.style.display = 'block';
+        error.style.display = 'none';
+        processBtn.disabled = true;
+        
+        // Update to step 2
+        updateSteps(2);
+        
+        // Convert image to base64
+        const base64 = await toBase64(fileInput.files[0]);
+        
+        // Call Remove.bg API
+        const result = await removeBackground(base64);
+        
+        // Display the result
+        previewImage.src = result;
+        
+        // Update to step 3
+        updateSteps(3);
+        
+        downloadBtn.style.display = 'block';
+        processBtn.style.display = 'none';
+        
+      } catch (err) {
+        showError('Error processing image. Please try again. ' + err.message);
+        console.error(err);
+      } finally {
+        loading.style.display = 'none';
+        processBtn.disabled = false;
+      }
+    });
+
+    // Convert file to base64
+    function toBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = (error) => reject(error);
+      });
+    }
+
+    // Call Remove.bg API
+    async function removeBackground(imageBase64) {
+      const url = 'https://api.remove.bg/v1.0/removebg';
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-Api-Key': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          image_file_b64: imageBase64,
+          size: 'auto',
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.errors ? errorData.errors[0].title : 'Failed to remove background');
+      }
+
+      const data = await response.blob();
+      return URL.createObjectURL(data);
+    }
+
+    // Download image
+    downloadBtn.addEventListener('click', () => {
+      // Create a temporary link for download
+      const link = document.createElement('a');
+      link.href = previewImage.src;
+      link.download = 'background-removed.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    // Show error message
+    function showError(message) {
+      error.textContent = message;
+      error.style.display = 'block';
+    }
+
+    // Initialize
+    updateSteps(1);
+  </script>
+</body>
+</html>
